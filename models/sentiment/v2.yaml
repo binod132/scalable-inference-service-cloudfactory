@@ -1,0 +1,16 @@
+apiVersion: inference.example.com/v1
+kind: ModelVersion
+metadata: { model: sentiment, version: v2, owner: team-nlp }
+spec:
+  image: europe-docker.pkg.dev/ml-shared/models/sentiment@sha256:4f1c000000000000000000000000000000000000000000000000000000000000
+  port: 8080
+  predictPath: /predict
+  healthPath: /healthz
+  hardware: cpu-general
+  resources: { cpu: "2", memory: 4Gi }
+  startupSeconds: 60
+  timeoutSeconds: 5
+  scaling: { minReplicas: 2, maxReplicas: 40, targetInflightPerPod: 0.7 }
+  tier: tier-2
+  slo: { availability: 99.9, latencyP95Ms: 250 }
+  goldenRequest: tests/golden.json

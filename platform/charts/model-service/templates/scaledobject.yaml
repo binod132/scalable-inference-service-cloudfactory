@@ -1,0 +1,14 @@
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ .Values.model }}-{{ .Values.version }}
+spec:
+  scaleTargetRef: { name: {{ .Values.model }}-{{ .Values.version }} }
+  minReplicaCount: {{ .Values.scaling.minReplicas }}
+  maxReplicaCount: {{ .Values.scaling.maxReplicas }}
+  triggers:
+    - type: prometheus     # Managed Service for Prometheus frontend
+      metadata:
+        serverAddress: http://prometheus-frontend.platform-system:9090
+        query: sum(sidecar_inflight{model="{{ .Values.model }}",version="{{ .Values.version }}"}) / sum(kube_deployment_status_replicas{deployment="{{ .Values.model }}-{{ .Values.version }}"})
+        threshold: {{ .Values.scaling.targetInflightPerPod | quote }}

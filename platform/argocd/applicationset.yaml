@@ -1,0 +1,28 @@
+# One Argo CD Application per model version file in the deployments repo.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata: { name: model-versions, namespace: argocd }
+spec:
+  generators:
+    - git:
+        repoURL: https://github.com/YOUR_USER/YOUR_REPO.git
+        revision: main
+        files: [{ path: "models/*/v*.yaml" }]
+  template:
+    metadata: { name: "{{ .metadata.model }}-{{ .metadata.version }}" }
+    spec:
+      project: models
+      source:
+        repoURL: https://github.com/YOUR_USER/YOUR_REPO.git
+        targetRevision: main
+        path: platform/charts/model-service
+        helm:
+          valuesObject:
+            model: "{{ .metadata.model }}"
+            version: "{{ .metadata.version }}"
+            owner: "{{ .metadata.owner }}"
+            image: "{{ .spec.image }}"
+            hardware: "{{ .spec.hardware }}"
+            tier: "{{ .spec.tier }}"
+      destination: { server: https://kubernetes.default.svc, namespace: "model-{{ .metadata.model }}" }
+      syncPolicy: { automated: { prune: true, selfHeal: true }, syncOptions: [CreateNamespace=true] }

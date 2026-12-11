@@ -1,0 +1,10 @@
+# Alias weights for /v1/models/sentiment/predict. Argo Rollouts edits these during a canary.
+model: sentiment
+alias: stable
+backends:
+  - { version: v1, weight: 95 }
+  - { version: v2, weight: 5 }
+shadow:
+  enabled: false
+  version: v2
+  samplePercent: 10

@@ -1,0 +1,5 @@
+apiVersion: v2
+name: model-service
+description: Paved-road chart for one model version (sidecar, Service, KEDA, PDB, HTTPRoute)
+version: 0.1.0
+appVersion: "1.0"

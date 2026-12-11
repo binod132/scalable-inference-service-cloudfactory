@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.model }}-{{ .Values.version }}
+  labels: &labels
+    model: {{ .Values.model }}
+    version: {{ .Values.version }}
+    tier: {{ .Values.tier }}
+    owner: {{ .Values.owner }}
+spec:
+  selector: { matchLabels: { model: {{ .Values.model }}, version: {{ .Values.version }} } }
+  template:
+    metadata: { labels: *labels }
+    spec:
+      nodeSelector: { inference.example.com/hardware: {{ .Values.hardware }} }
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: { matchLabels: { model: {{ .Values.model }}, version: {{ .Values.version }} } }
+      containers:
+        - name: model            # ML team image, unchanged, listens on localhost only via sidecar
+          image: {{ .Values.image }}
+          ports: [{ containerPort: {{ .Values.port }} }]
+          resources:
+            requests: { cpu: {{ .Values.resources.cpu | quote }}, memory: {{ .Values.resources.memory }} }
+            limits:   { cpu: {{ .Values.resources.cpu | quote }}, memory: {{ .Values.resources.memory }} }
+          startupProbe:
+            httpGet: { path: {{ .Values.healthPath }}, port: {{ .Values.port }} }
+            periodSeconds: 5
+            failureThreshold: {{ div .Values.startupSeconds 5 | int }}
+          readinessProbe:
+            httpGet: { path: {{ .Values.healthPath }}, port: {{ .Values.port }} }
+        - name: serving-sidecar  # Envoy: concurrency 1, bounded queue, shedding, RED metrics
+          image: {{ .Values.sidecar.image }}
+          ports: [{ containerPort: 8000, name: http }, { containerPort: 9901, name: metrics }]
+          # envoy.yaml (circuit breaker max_requests=1, queue, timeout) mounted from a ConfigMap; omitted in skeleton

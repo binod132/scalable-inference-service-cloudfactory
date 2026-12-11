@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ModelVersion",
+  "type": "object",
+  "required": ["apiVersion", "kind", "metadata", "spec"],
+  "properties": {
+    "apiVersion": { "const": "inference.example.com/v1" },
+    "kind": { "const": "ModelVersion" },
+    "metadata": {
+      "type": "object",
+      "required": ["model", "version", "owner"],
+      "properties": {
+        "model": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "version": { "type": "string", "pattern": "^v[0-9]+$" },
+        "owner": { "type": "string" }
+      }
+    },
+    "spec": {
+      "type": "object",
+      "required": ["image", "port", "predictPath", "healthPath", "hardware", "resources", "scaling", "tier", "slo"],
+      "properties": {
+        "image": { "type": "string", "pattern": "@sha256:[a-f0-9]{64}$", "description": "Digest only, never a tag" },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "predictPath": { "type": "string" },
+        "healthPath": { "type": "string" },
+        "hardware": { "enum": ["cpu-general", "cpu-highmem", "gpu-l4", "gpu-a100"] },
+        "resources": { "type": "object", "required": ["cpu", "memory"] },
+        "startupSeconds": { "type": "integer", "minimum": 1 },
+        "timeoutSeconds": { "type": "integer", "minimum": 1 },
+        "scaling": {
+          "type": "object",
+          "required": ["minReplicas", "maxReplicas"],
+          "properties": {
+            "minReplicas": { "type": "integer", "minimum": 0 },
+            "maxReplicas": { "type": "integer", "minimum": 1 },
+            "targetInflightPerPod": { "type": "number", "minimum": 0.3, "maximum": 0.9 }
+          }
+        },
+        "tier": { "enum": ["tier-1", "tier-2", "tier-3"] },
+        "slo": {
+          "type": "object",
+          "required": ["availability", "latencyP95Ms"],
+          "properties": {
+            "availability": { "type": "number", "maximum": 100 },
+            "latencyP95Ms": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "goldenRequest": { "type": "string" }
+      }
+    }
+  }
+}

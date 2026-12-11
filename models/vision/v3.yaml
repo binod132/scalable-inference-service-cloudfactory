@@ -1,0 +1,16 @@
+apiVersion: inference.example.com/v1
+kind: ModelVersion
+metadata: { model: vision, version: v3, owner: team-cv }
+spec:
+  image: europe-docker.pkg.dev/ml-shared/models/vision@sha256:3333333333333333333333333333333333333333333333333333333333333333
+  port: 8080
+  predictPath: /predict
+  healthPath: /healthz
+  hardware: gpu-l4
+  resources: { cpu: "4", memory: 16Gi }
+  startupSeconds: 180
+  timeoutSeconds: 10
+  scaling: { minReplicas: 3, maxReplicas: 20, targetInflightPerPod: 0.6 }
+  tier: tier-1
+  slo: { availability: 99.95, latencyP95Ms: 300 }
+  goldenRequest: tests/golden.json

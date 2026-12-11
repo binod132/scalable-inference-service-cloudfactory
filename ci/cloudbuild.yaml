@@ -1,0 +1,32 @@
+# Model image pipeline. Triggered when the ML team pushes an image + model.yaml.
+# Skeleton: step bodies show intent; scripts live next to this file in a real repo.
+steps:
+  - id: validate-manifest
+    name: python:3.12-slim
+    entrypoint: bash
+    args: ["-c", "pip install check-jsonschema && check-jsonschema --schemafile schema/model.schema.json ${_MODEL_FILE}"]
+  - id: scan-image
+    name: gcr.io/cloud-builders/gcloud
+    args: ["artifacts", "docker", "images", "scan", "${_IMAGE}", "--remote", "--format=json"]   # block critical CVEs with a fix
+  - id: contract-test
+    name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    args: ["-c", "ci/contract_test.sh ${_IMAGE} ${_PORT} ${_HEALTH} tests/golden.json"]          # start, /healthz, golden request/response schema
+  - id: load-test
+    name: grafana/k6
+    args: ["run", "ci/loadtest.js"]                                                              # max RPS per pod at latency SLO -> sets maxReplicas
+  - id: attest
+    name: gcr.io/cloud-builders/gcloud
+    args: ["beta", "container", "binauthz", "attestations", "sign-and-create", "--artifact-url=${_IMAGE}", "--attestor=${_ATTESTOR}"]
+  - id: open-deployment-pr
+    name: gcr.io/cloud-builders/gh
+    args: ["pr", "create", "--title", "Deploy ${_MODEL}/${_VERSION}", "--body", "Opened by CI after all gates passed"]
+substitutions:
+  _MODEL: sentiment
+  _VERSION: v2
+  _MODEL_FILE: models/sentiment/v2.yaml
+  _IMAGE: ""
+  _PORT: "8080"
+  _HEALTH: /healthz
+  _ATTESTOR: projects/REPLACE/attestors/ci-attestor
+options: { logging: CLOUD_LOGGING_ONLY }

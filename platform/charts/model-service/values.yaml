@@ -1,0 +1,20 @@
+# Filled per model version from models/<model>/<version>.yaml by the Argo CD ApplicationSet.
+model: sentiment
+version: v1
+owner: team-nlp
+tier: tier-2
+image: ""
+port: 8080
+predictPath: /predict
+healthPath: /healthz
+hardware: cpu-general
+resources: { cpu: "2", memory: 4Gi }
+startupSeconds: 60
+timeoutSeconds: 5
+scaling: { minReplicas: 2, maxReplicas: 40, targetInflightPerPod: 0.7 }
+sidecar:
+  image: envoyproxy/envoy:v1.31.0   # pin by digest in real use
+  maxConcurrency: 1
+  queueSize: 2
+  queueTimeoutMs: 500
+gateway: { name: inference-gateway, namespace: platform-system, hostname: inference.example.com }
